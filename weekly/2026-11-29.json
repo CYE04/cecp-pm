@@ -17,11 +17,11 @@
     { "title": "womendeshen-zanmei" },
     { "title": "shengaoyangpeide" }
   ],
-  "offeringSongs": [""],
+  "offeringSongs": ["yesuaiwoge"],
   "sermon": {
-    "ref": "",
-    "title": "",
-    "outline": []
+    "ref": "mtfy 2 1 12",
+    "title": "博士们的信心之旅",
+    "outline": ["一、不远千里的寻求（1-8）", "二、不计代价的奉献（9-11", "三、不惧危险的顺服（12）"]
   },
   "announcements": [
     {
