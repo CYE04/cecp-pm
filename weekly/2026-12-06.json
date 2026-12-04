@@ -1,0 +1,76 @@
+{
+  "date": "2026-12-06",
+  "title": "主日下午聚会",
+  "time": "14:00–17:00",
+  "venue": "帕多瓦教会",
+  "timeZone": "Europe/Rome",
+  "schedule": [
+    { "start": "14:00", "end": "14:50", "title": "祷告会", "section": "prayer", "roles": ["prayerLeader"] },
+    { "start": "15:00", "end": "15:40", "title": "诗歌敬拜、记念祷告", "section": "worship", "roles": ["worship", "praisePrayer", "memorialPrayer"] },
+    { "start": "15:40", "end": "16:00", "title": "读经、献诗", "section": "reading", "roles": ["reading"] },
+    { "start": "16:00", "end": "17:00", "title": "证道", "section": "sermon", "roles": ["note"] },
+    { "start": "17:00", "title": "祝福祷告散会", "section": "dismissal" }
+  ],
+  "reading": "sp 48",
+  "songs": [
+    { "title": "0593zhushiwodeshige" },
+    { "title": "1030qimiaodejiuzhu" },
+    { "title": "yinniyuwotongxing" }
+  ],
+  "offeringSongs": [],
+  "sermon": {
+    "ref": "gldhs 4 1 18",
+    "title": "神的瓦器",
+    "outline": [
+      "一、蒙怜悯的瓦器（1–2）",
+      "二、被光照的瓦器（3–6）",
+      "三、放宝贝的瓦器（7）",
+      "四、受陶造的瓦器（8–12）",
+      "—— 圣餐（林前 11:23–32）——",
+      "1. 圣餐是主的吩咐",
+      "2. 圣餐是为纪念主",
+      "3. 圣餐是表明主死",
+      "4. 圣餐是为等候主",
+      "5. 圣餐是省察自己",
+      "6. 圣餐是分辨为圣",
+      "7. 圣餐是主的怜悯",
+      "8. 圣餐是重新得力"
+    ]
+  },
+  "announcements": [
+    {
+      "title": "圣诞节福音布道聚会",
+      "detail": "今年教会在 12 月 25 日安排了圣诞节福音布道聚会，讲员：王丽静牧师。请弟兄姐妹们邀请未信主的慕道朋友来参加，也为福音布道会祷告，具体时间表如下：",
+      "schedules": [
+        {
+          "title": "12月25日 · 圣诞节福音布道聚会时间表",
+          "items": [
+            { "start": "13:30", "end": "13:45", "title": "诗歌敬拜" },
+            { "start": "13:45", "end": "13:50", "title": "祷告" },
+            { "start": "13:50", "end": "17:10", "title": "节目时间" },
+            { "start": "17:10", "title": "祝福祷告散会" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "新春培灵会",
+      "detail": "明年 1 月 1 日教会安排了新春培灵会，讲员：陈丰盛牧师。请弟兄姐妹积极参加，也为新春培灵会祷告，具体时间表如下：",
+      "schedules": [
+        {
+          "title": "2027年1月1日 · 新春培灵会时间表",
+          "items": [
+            { "start": "12:00", "end": "13:00", "title": "用餐" },
+            { "start": "13:00", "end": "13:40", "title": "祷告会" },
+            { "start": "13:40", "end": "14:20", "title": "诗歌敬拜、祷告、献诗" },
+            { "start": "14:20", "end": "15:20", "title": "证道一" },
+            { "start": "15:20", "end": "15:30", "title": "回应诗歌（献诗）" },
+            { "start": "15:30", "end": "16:30", "title": "证道二" },
+            { "start": "16:30", "end": "17:30", "title": "自洁祷告会" }
+          ]
+        }
+      ]
+    }
+  ],
+  "replayUrl": ""
+}
