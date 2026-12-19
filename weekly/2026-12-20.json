@@ -13,15 +13,16 @@
   ],
   "reading": "sp 50",
   "songs": [
-    { "title": "" },
-    { "title": "" },
-    { "title": "" }
+    { "title": "0178zhongyangshengzanmeizhu" },
+    { "title": "zhenguang" },
+    { "title": "rongyaoguiyuzhigaozhenshen" },
+    { "title": "0578rongyaoguizhumingge" }
   ],
-  "offeringSongs": [""],
+  "offeringSongs": ["shiweileai"],
   "sermon": {
-    "ref": "",
-    "title": "",
-    "outline": []
+    "ref": "gldqs 5 1 13",
+    "title": "教会的纪律",
+    "outline": ["一、对罪失去痛感的危险", "二、教会处理罪恶的目的", "三、分辨教内教外的界限。"]
   },
   "announcements": [
     {
