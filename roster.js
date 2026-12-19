@@ -115,6 +115,18 @@
     const result = [];
     const tableRows = extractCellRows(rawText);
     if (!tableRows.length) return result;
+
+    // 校验表头，防止工作表名不存在时 Google gviz 静默返回首页（如「周期查找」）导致错列
+    let hasValidHeader = false;
+    for (let h = 0; h < Math.min(tableRows.length, 5); h++) {
+      const hr = tableRows[h];
+      if (text(hr[0]) === '月份' && (text(hr[3]) === '子类型' || text(hr[4]) === '司会')) {
+        hasValidHeader = true;
+        break;
+      }
+    }
+    if (!hasValidHeader) return result;
+
     let blankStreak = 0;
     let hasStarted = false;
 
@@ -330,27 +342,22 @@
     const dk = dateKey(date);
     const targetYear = dk ? dk.year : new Date().getFullYear();
 
-    const [mainRaw, archiveRaw, soundRaw] = await Promise.all([
+    const [mainRaw, archiveEmojiRaw, archivePlainRaw, soundRaw] = await Promise.all([
       fetchTextSafe(`${MAIN_SHEET_URL}&_ts=${ts}`, 5000),
+      fetchTextSafe(sheetCsvUrl(`📦 ${targetYear}年归档`, ts), 5000),
       fetchTextSafe(sheetCsvUrl(`${targetYear}年归档`, ts), 5000),
       fetchTextSafe(`${SOUND_SHEET_URL}&_ts=${ts}`, 5000)
     ]);
 
     let rows = mergeScheduleRows([
       parseGvizMainSchedule(mainRaw),
-      parseGvizMainSchedule(archiveRaw)
+      parseGvizMainSchedule(archiveEmojiRaw),
+      parseGvizMainSchedule(archivePlainRaw)
     ]);
     const soundMap = soundRaw ? parseGvizSoundTable(soundRaw, targetYear) : {};
 
     const hasTargetYear = rows.some(r => text(r.month).startsWith(`${targetYear}年`));
     if (!rows.length || !hasTargetYear) {
-      const emojiVariants = [`📦 ${targetYear}年归档`, `📁 ${targetYear}年归档`, `🗄️ ${targetYear}年归档`];
-      const extraRawList = await Promise.all(
-        emojiVariants.map(name => fetchTextSafe(sheetCsvUrl(name, ts), 4000))
-      );
-      const extraParsed = extraRawList.map(parseGvizMainSchedule);
-
-      let apiRows = [];
       url.searchParams.set('action', 'all');
       url.searchParams.set('_ts', ts);
       let apiTxt = await fetchTextSafe(url.href, 8000);
@@ -364,12 +371,10 @@
         try {
           const parsed = JSON.parse(apiTxt);
           if (parsed && parsed.ok === true && Array.isArray(parsed.data)) {
-            apiRows = parsed.data;
+            rows = mergeScheduleRows([rows, parsed.data]);
           }
         } catch (_) {}
       }
-
-      rows = mergeScheduleRows([rows, ...extraParsed, apiRows]);
       if (!rows.length) throw new Error('服事安排暂时无法读取');
     }
 
