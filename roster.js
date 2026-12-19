@@ -295,21 +295,62 @@
     '2026年11月|第五周|主日晚上': { sound: '何正', ppt: 'Alex', broadcast: '卓毅豪' }
   };
 
+  function sheetCsvUrl(sheetName, ts) {
+    return (
+      'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/gviz/tq?tqx=out:csv&sheet=' +
+      encodeURIComponent(sheetName) + '&_ts=' + ts
+    );
+  }
+
+  function mergeScheduleRows(lists) {
+    const seen = new Set();
+    const merged = [];
+    for (const list of lists) {
+      if (!Array.isArray(list)) continue;
+      for (const r of list) {
+        if (!r || typeof r !== 'object') continue;
+        const wk = text(r.week);
+        const tp = text(r.type);
+        if (!weeks.includes(wk) || !tp) continue;
+        const k = `${text(r.month)}|${wk}|${tp}|${text(r.subtype)}`;
+        if (!seen.has(k)) {
+          seen.add(k);
+          merged.push(r);
+        }
+      }
+    }
+    return merged;
+  }
+
   async function load(api, date) {
     const normalizedApi = String(api || '').replace(OLD_API_ID, NEW_API_ID);
     const url = new URL(normalizedApi);
     if (url.protocol !== 'https:') throw new Error('服事安排链接无效');
     const ts = String(Date.now());
+    const dk = dateKey(date);
+    const targetYear = dk ? dk.year : new Date().getFullYear();
 
-    const [mainRaw, soundRaw] = await Promise.all([
+    const [mainRaw, archiveRaw, soundRaw] = await Promise.all([
       fetchTextSafe(`${MAIN_SHEET_URL}&_ts=${ts}`, 5000),
+      fetchTextSafe(sheetCsvUrl(`${targetYear}年归档`, ts), 5000),
       fetchTextSafe(`${SOUND_SHEET_URL}&_ts=${ts}`, 5000)
     ]);
 
-    let rows = parseGvizMainSchedule(mainRaw);
-    const soundMap = soundRaw ? parseGvizSoundTable(soundRaw) : {};
+    let rows = mergeScheduleRows([
+      parseGvizMainSchedule(mainRaw),
+      parseGvizMainSchedule(archiveRaw)
+    ]);
+    const soundMap = soundRaw ? parseGvizSoundTable(soundRaw, targetYear) : {};
 
-    if (!rows.length) {
+    const hasTargetYear = rows.some(r => text(r.month).startsWith(`${targetYear}年`));
+    if (!rows.length || !hasTargetYear) {
+      const emojiVariants = [`📦 ${targetYear}年归档`, `📁 ${targetYear}年归档`, `🗄️ ${targetYear}年归档`];
+      const extraRawList = await Promise.all(
+        emojiVariants.map(name => fetchTextSafe(sheetCsvUrl(name, ts), 4000))
+      );
+      const extraParsed = extraRawList.map(parseGvizMainSchedule);
+
+      let apiRows = [];
       url.searchParams.set('action', 'all');
       url.searchParams.set('_ts', ts);
       let apiTxt = await fetchTextSafe(url.href, 8000);
@@ -319,12 +360,17 @@
         fallbackUrl.searchParams.set('_ts', ts);
         apiTxt = await fetchTextSafe(fallbackUrl.href, 8000);
       }
-      if (!apiTxt) throw new Error('服事安排暂时无法读取');
-      const parsed = JSON.parse(apiTxt);
-      if (!parsed || parsed.ok !== true || !Array.isArray(parsed.data)) {
-        throw new Error('服事安排暂时无法读取');
+      if (apiTxt) {
+        try {
+          const parsed = JSON.parse(apiTxt);
+          if (parsed && parsed.ok === true && Array.isArray(parsed.data)) {
+            apiRows = parsed.data;
+          }
+        } catch (_) {}
       }
-      rows = parsed.data;
+
+      rows = mergeScheduleRows([rows, ...extraParsed, apiRows]);
+      if (!rows.length) throw new Error('服事安排暂时无法读取');
     }
 
     const hasNovInSheet = soundMap && Object.keys(soundMap).some(k => k.indexOf('2026年11月|') === 0);
