@@ -232,11 +232,16 @@
             const toolsRow = wrap.querySelector('.sw-tools-row');
             if (header && transpose && toolsRow) {
               const ytBtn = toolsRow.querySelector('.yt-btn');
+              const exportBtn = toolsRow.querySelector('.sw-export-btn');
               const actions = el('div', 'pm-song-actions');
               transpose.classList.add('pm-transpose-button');
               transpose.appendChild(window.PMFeatures.yesicon('chevron-down', 'yesicon pm-chevron-icon'));
               transpose.before(actions);
               actions.appendChild(transpose);
+              if (exportBtn) {
+                exportBtn.classList.add('pm-export-button');
+                actions.appendChild(exportBtn);
+              }
               if (ytBtn && ytBtn.getAttribute('href') !== '#') {
                 ytBtn.classList.add('pm-video-button');
                 ytBtn.setAttribute('aria-label', '观看诗歌视频');
