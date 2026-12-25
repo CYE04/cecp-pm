@@ -42,7 +42,7 @@
     const link = document.createElement('link');
     link.id = cssId;
     link.rel = 'stylesheet';
-    link.href = new URL('style.css?v=20261225-export-fix', baseUrl).href;
+    link.href = new URL('style.css?v=20261225-export-fix2', baseUrl).href;
     document.head.appendChild(link);
   }
 
@@ -62,9 +62,9 @@
     try {
       if (!window.PMFeatures) await loadScript('features.js?v=20261108-theme-notices-v2');
       if (!window.PMRoster) await loadScript('roster.js?v=20261126-sihui-v1');
-      if (!window.PMSongs) await loadScript('songs.js?v=20261225-export-fix');
+      if (!window.PMSongs) await loadScript('songs.js?v=20261225-export-fix2');
       if (!window.PMBible) await loadScript('bible.js?v=20261004-v6-align');
-      if (!window.PMEngine) await loadScript('app.js?v=20261225-export-fix');
+      if (!window.PMEngine) await loadScript('app.js?v=20261225-export-fix2');
       if (!window.PMSongCatalog) {
         try { await loadScript('song-catalog.js'); } catch (_) {}
       }
