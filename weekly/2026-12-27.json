@@ -1,0 +1,47 @@
+{
+  "date": "2026-12-27",
+  "title": "主日下午聚会",
+  "time": "14:00–17:00",
+  "venue": "帕多瓦教会",
+  "timeZone": "Europe/Rome",
+  "schedule": [
+    { "start": "14:00", "end": "14:50", "title": "祷告会", "section": "prayer", "roles": ["prayerLeader"] },
+    { "start": "15:00", "end": "15:40", "title": "诗歌敬拜、记念祷告", "section": "worship", "roles": ["worship", "praisePrayer", "memorialPrayer"] },
+    { "start": "15:40", "end": "16:00", "title": "读经、献诗", "section": "reading", "roles": ["reading"] },
+    { "start": "16:00", "end": "17:00", "title": "证道", "section": "sermon", "roles": ["note"] },
+    { "start": "17:00", "title": "祝福祷告散会", "section": "dismissal" }
+  ],
+  "reading": "sp 51",
+  "songs": [
+    { "title": "zanmeizhongxinxinbuduanshengqi" },
+    { "title": "nidexinshiguangda" },
+    { "title": "gegetadeai" }
+  ],
+  "offeringSongs": ["womenhuanyingjunwangjianglin"],
+  "sermon": {
+    "ref": "ljfy 22 31 34",
+    "title": "跌倒中的大爱",
+    "outline": [""]
+  },
+  "announcements": [
+   {
+      "title": "新春培灵会",
+      "detail": "明年 1 月 1 日教会安排了新春培灵会，讲员：陈丰盛牧师。请弟兄姐妹积极参加，也为新春培灵会祷告，具体时间表如下：",
+      "schedules": [
+        {
+          "title": "2027年1月1日 · 新春培灵会时间表",
+          "items": [
+            { "start": "12:00", "end": "13:00", "title": "用餐" },
+            { "start": "13:00", "end": "13:40", "title": "祷告会" },
+            { "start": "13:40", "end": "14:20", "title": "诗歌敬拜、祷告、献诗" },
+            { "start": "14:20", "end": "15:20", "title": "证道一" },
+            { "start": "15:20", "end": "15:30", "title": "回应诗歌（献诗）" },
+            { "start": "15:30", "end": "16:30", "title": "证道二" },
+            { "start": "16:30", "end": "17:30", "title": "自洁祷告会" }
+          ]
+        }
+      ]
+    }
+  ],
+  "replayUrl": ""
+}
