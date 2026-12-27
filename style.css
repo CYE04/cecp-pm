@@ -312,6 +312,212 @@ h1 {
 }
 .page-actions { margin-top: 14px; }
 
+/* ── 吸顶悬浮导航条（浅色/暗色自包含，脱离宿主容器吸顶至 body 后主题仍生效） ── */
+.pm-nav-slot {
+  width: 100%;
+  max-width: 100%;
+  margin: 18px 0 6px;
+}
+.pm-nav-dock {
+  --pm-ease: cubic-bezier(.22, 1, .36, 1);
+  --pm-ease-spring: cubic-bezier(.32, .72, 0, 1);
+  --pm-nav-ink: #252d35;
+  --pm-nav-muted: #56616b;
+  --pm-nav-line: rgba(20, 30, 55, .10);
+  --pm-nav-accent: #315f86;
+  --pm-dock-bg: rgba(255, 255, 255, .82);
+  --pm-dock-border: rgba(20, 30, 55, .10);
+  --pm-dock-sh: 0 6px 24px rgba(20, 30, 55, .08), 0 1px 0 rgba(255, 255, 255, .85) inset;
+  --pm-dock-pill: rgba(20, 30, 55, .055);
+  --pm-dock-pill-active: #ffffff;
+  --pm-dock-pill-sh: 0 1px 3px rgba(20, 30, 55, .10), 0 4px 12px rgba(20, 30, 55, .06);
+  --pm-sec-flow: #315f86;
+  --pm-sec-worship: #b78335;
+  --pm-sec-reading: #4d8a72;
+  --pm-sec-sermon: #8166a5;
+  --pm-sec-roster: #367e89;
+  --pm-sec-announcements: #a36f45;
+  --pm-sec-replay: #64738b;
+  position: relative;
+  z-index: 120;
+  margin: 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--pm-dock-pill);
+  border: 1px solid var(--pm-nav-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  color: var(--pm-nav-ink);
+  font-family: var(--font-sans, -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif);
+  line-height: 1.4;
+  transition: background-color .28s var(--pm-ease), border-color .28s var(--pm-ease), box-shadow .28s var(--pm-ease);
+}
+.pm-nav-dock[data-theme="dark"],
+html[data-resolved-theme="dark"] .pm-nav-dock,
+html[data-theme="dark"] .pm-nav-dock,
+html.dark .pm-nav-dock {
+  --pm-nav-ink: #eceef3;
+  --pm-nav-muted: #a6aebd;
+  --pm-nav-line: rgba(255, 255, 255, .10);
+  --pm-nav-accent: #6ea3e6;
+  --pm-dock-bg: rgba(24, 27, 34, .82);
+  --pm-dock-border: rgba(255, 255, 255, .11);
+  --pm-dock-sh: 0 12px 32px rgba(0, 0, 0, .44), 0 1px 0 rgba(255, 255, 255, .07) inset;
+  --pm-dock-pill: rgba(255, 255, 255, .06);
+  --pm-dock-pill-active: rgba(255, 255, 255, .13);
+  --pm-dock-pill-sh: 0 1px 2px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .08) inset;
+  --pm-sec-flow: #6ea3e6;
+  --pm-sec-worship: #d9a44e;
+  --pm-sec-reading: #62b090;
+  --pm-sec-sermon: #a387cc;
+  --pm-sec-roster: #55aebc;
+  --pm-sec-announcements: #cf9463;
+  --pm-sec-replay: #8d9eb8;
+}
+.pm-nav-dock.is-stuck {
+  position: fixed;
+  z-index: 2147480000;
+  margin: 0;
+  max-width: calc(100vw - 20px);
+  background: var(--pm-dock-bg);
+  border-color: color-mix(in srgb, var(--nav-active-accent, var(--pm-nav-accent)) 30%, var(--pm-dock-border));
+  box-shadow: var(--pm-dock-sh);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+}
+.pm-nav-dock[data-theme="dark"].is-stuck,
+html[data-resolved-theme="dark"] .pm-nav-dock.is-stuck,
+html[data-theme="dark"] .pm-nav-dock.is-stuck,
+html.dark .pm-nav-dock.is-stuck {
+  backdrop-filter: brightness(125%) saturate(180%) blur(18px);
+  -webkit-backdrop-filter: brightness(125%) saturate(180%) blur(18px);
+}
+.pm-nav-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  border-radius: 8px;
+}
+.pm-nav-scroll::-webkit-scrollbar { display: none; }
+.pm-nav-scroll.is-overflowing {
+  -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(90deg, #000 0%, #000 calc(100% - 22px), transparent 100%);
+}
+.pm-nav {
+  --nav-active-accent: var(--pm-sec-flow);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-width: max-content;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.pm-nav-indicator {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--nav-active-accent, var(--pm-nav-accent)) 14%, var(--pm-dock-pill-active));
+  box-shadow: var(--pm-dock-pill-sh), inset 0 -2px 0 color-mix(in srgb, var(--nav-active-accent, var(--pm-nav-accent)) 85%, transparent);
+  pointer-events: none;
+  opacity: 0;
+  transform: translate3d(0, 0, 0);
+  transition: transform .34s var(--pm-ease-spring), width .34s var(--pm-ease-spring), opacity .2s var(--pm-ease), background-color .28s var(--pm-ease), box-shadow .28s var(--pm-ease);
+  z-index: 0;
+}
+.pm-nav-indicator.ready { opacity: 1; }
+.pm-nav-link[data-section="flow"] { --nav-accent: var(--pm-sec-flow); }
+.pm-nav-link[data-section="worship"] { --nav-accent: var(--pm-sec-worship); }
+.pm-nav-link[data-section="reading"] { --nav-accent: var(--pm-sec-reading); }
+.pm-nav-link[data-section="sermon"] { --nav-accent: var(--pm-sec-sermon); }
+.pm-nav-link[data-section="roster"] { --nav-accent: var(--pm-sec-roster); }
+.pm-nav-link[data-section="announcements"] { --nav-accent: var(--pm-sec-announcements); }
+.pm-nav-link[data-section="replay"] { --nav-accent: var(--pm-sec-replay); }
+.pm-nav-link {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 6px 13px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: var(--pm-nav-muted);
+  text-decoration: none;
+  cursor: pointer;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  appearance: none;
+  -webkit-appearance: none;
+  font-family: inherit;
+  white-space: nowrap;
+  scroll-snap-align: center;
+  transition: color .2s var(--pm-ease), transform .15s var(--pm-ease);
+}
+.pm-nav-link:hover,
+.pm-nav-link.active { color: var(--pm-nav-ink); }
+.pm-nav-link.active {
+  font-weight: 600;
+  color: var(--nav-accent, var(--pm-nav-ink));
+}
+.pm-nav-dock[data-theme="dark"] .pm-nav-link.active,
+html[data-resolved-theme="dark"] .pm-nav-dock .pm-nav-link.active,
+html[data-theme="dark"] .pm-nav-dock .pm-nav-link.active,
+html.dark .pm-nav-dock .pm-nav-link.active { color: #ffffff; }
+.pm-nav-link:active { transform: scale(.96); }
+.pm-nav-link:focus-visible {
+  outline: 2px solid var(--nav-accent, var(--pm-nav-accent));
+  outline-offset: 2px;
+}
+@media (prefers-color-scheme: dark) {
+  html:not([data-resolved-theme="light"]):not([data-theme="light"]):not(.light) .pm-nav-dock:not([data-theme="light"]) {
+    --pm-nav-ink: #eceef3;
+    --pm-nav-muted: #a6aebd;
+    --pm-nav-line: rgba(255, 255, 255, .10);
+    --pm-nav-accent: #6ea3e6;
+    --pm-dock-bg: rgba(24, 27, 34, .82);
+    --pm-dock-border: rgba(255, 255, 255, .11);
+    --pm-dock-sh: 0 12px 32px rgba(0, 0, 0, .44), 0 1px 0 rgba(255, 255, 255, .07) inset;
+    --pm-dock-pill: rgba(255, 255, 255, .06);
+    --pm-dock-pill-active: rgba(255, 255, 255, .13);
+    --pm-dock-pill-sh: 0 1px 2px rgba(0, 0, 0, .35), 0 1px 0 rgba(255, 255, 255, .08) inset;
+    --pm-sec-flow: #6ea3e6;
+    --pm-sec-worship: #d9a44e;
+    --pm-sec-reading: #62b090;
+    --pm-sec-sermon: #a387cc;
+    --pm-sec-roster: #55aebc;
+    --pm-sec-announcements: #cf9463;
+    --pm-sec-replay: #8d9eb8;
+  }
+  html:not([data-resolved-theme="light"]):not([data-theme="light"]):not(.light) .pm-nav-dock:not([data-theme="light"]).is-stuck {
+    backdrop-filter: brightness(125%) saturate(180%) blur(18px);
+    -webkit-backdrop-filter: brightness(125%) saturate(180%) blur(18px);
+  }
+  html:not([data-resolved-theme="light"]):not([data-theme="light"]):not(.light) .pm-nav-dock:not([data-theme="light"]) .pm-nav-link.active {
+    color: #ffffff;
+  }
+}
+
 /* ── 各环节专属色彩与布局 ── */
 #prayer { --section-accent: #4f79b8; --section-soft: rgba(79, 121, 184, 0.12); }
 #worship { --section-accent: #b78335; --section-soft: rgba(183, 131, 53, 0.12); }
@@ -323,7 +529,7 @@ h1 {
 #replay { --section-accent: #64738b; --section-soft: rgba(100, 115, 139, 0.12); }
 
 .content-section {
-  scroll-margin-top: 24px;
+  scroll-margin-top: 76px;
   margin: 0;
   padding: 30px 0 18px;
   background: transparent !important;
@@ -1220,10 +1426,10 @@ summary.bible-reader-toggle {
 }
 :is(#cecp-pm, #app) .roster-filter-menu.is-align-left { left: 0; right: auto; }
 :is(#cecp-pm, #app) .roster-filter-menu.is-align-right { left: auto; right: 0; }
-@media (max-width:620px) { .shared-songs .ym-song-tabs { display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; gap:18px; padding:0 0 4px; border-bottom:1px solid var(--line); } .shared-songs .ym-song-tabs::-webkit-scrollbar { display:none; } .shared-songs .ym-song-tab { flex-shrink:0; max-width:none; padding:5px 0 7px; } .shared-songs .ym-song-tab.active::after { bottom:-2px; height:2px; } .shared-songs .pm-compact-player { padding:6px; gap:4px; } .shared-songs .pm-compact-player .ym-pl-stage { grid-template-columns:64px minmax(0,1fr); gap:7px; } .shared-songs .pm-compact-player .ym-pl-cover-wrap,.shared-songs .pm-compact-player .ym-pl-stage.playing .ym-pl-cover-wrap { width:64px; } .shared-songs .pm-compact-player .ym-pl-lrc-panel,.shared-songs .pm-compact-player .ym-pl-stage.playing .ym-pl-lrc-panel { height:82px; } .shared-songs .pm-compact-player .ym-pl-lrc-inner { padding:32px 0 40px; } .shared-songs .pm-compact-player .ym-pl-lrc-line { font-size:12px; } .shared-songs .pm-compact-player .ym-pl-lrc-line.active { font-size:15px; } .shared-songs .pm-compact-player .pm-inline-volume { display:none!important; } .shared-songs .pm-song-actions .sw-tog, .shared-songs .pm-song-actions .pm-export-button { min-height:36px; padding:7px 10px; font-size:13px; } .shared-songs .pm-video-button { min-width:104px; height:36px; padding:0 11px; font-size:13px; } }
-@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .bible-reader-panel,.bible-reader-arrow { transition:none!important; } }
+@media (max-width:620px) { .pm-nav-slot { margin:14px 0 4px; } .pm-nav-link { padding:6px 11px; font-size:13px; } .shared-songs .ym-song-tabs { display:flex; flex-wrap:nowrap; overflow-x:auto; overflow-y:hidden; -webkit-overflow-scrolling:touch; scrollbar-width:none; gap:18px; padding:0 0 4px; border-bottom:1px solid var(--line); } .shared-songs .ym-song-tabs::-webkit-scrollbar { display:none; } .shared-songs .ym-song-tab { flex-shrink:0; max-width:none; padding:5px 0 7px; } .shared-songs .ym-song-tab.active::after { bottom:-2px; height:2px; } .shared-songs .pm-compact-player { padding:6px; gap:4px; } .shared-songs .pm-compact-player .ym-pl-stage { grid-template-columns:64px minmax(0,1fr); gap:7px; } .shared-songs .pm-compact-player .ym-pl-cover-wrap,.shared-songs .pm-compact-player .ym-pl-stage.playing .ym-pl-cover-wrap { width:64px; } .shared-songs .pm-compact-player .ym-pl-lrc-panel,.shared-songs .pm-compact-player .ym-pl-stage.playing .ym-pl-lrc-panel { height:82px; } .shared-songs .pm-compact-player .ym-pl-lrc-inner { padding:32px 0 40px; } .shared-songs .pm-compact-player .ym-pl-lrc-line { font-size:12px; } .shared-songs .pm-compact-player .ym-pl-lrc-line.active { font-size:15px; } .shared-songs .pm-compact-player .pm-inline-volume { display:none!important; } .shared-songs .pm-song-actions .sw-tog, .shared-songs .pm-song-actions .pm-export-button { min-height:36px; padding:7px 10px; font-size:13px; } .shared-songs .pm-video-button { min-width:104px; height:36px; padding:0 11px; font-size:13px; } }
+@media (prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } .bible-reader-panel,.bible-reader-arrow,.pm-nav-dock,.pm-nav-indicator,.pm-nav-link { transition:none!important; } }
 @keyframes pm-sheet-up { from { opacity:0; transform:translateY(38px); } to { opacity:1; transform:translateY(0); } }
-@media print { body { background:white; } .page { max-width:none; padding:0; } .hero { padding:20px; box-shadow:none; } .hero::after,.page-actions,.control-button,.song-copy-button,.song-copy-status,.bible-form,.reader-tools,.reader-feedback,.shared-songs,.replay-frame,.resource-link { display:none!important; } .content-section { box-shadow:none; margin:16px 0; padding:18px; break-inside:avoid; } .roster-duty { background:white; border:1px solid #ddd; } .hero-date,.hero-meta { margin:10px 0; } .hero-topic { margin:12px 0; } .hero h1 { font-size:32px; } }
+@media print { body { background:white; } .page { max-width:none; padding:0; } .hero { padding:20px; box-shadow:none; } .hero::after,.page-actions,.pm-nav-slot,.pm-nav-dock,.control-button,.song-copy-button,.song-copy-status,.bible-form,.reader-tools,.reader-feedback,.shared-songs,.replay-frame,.resource-link { display:none!important; } .content-section { box-shadow:none; margin:16px 0; padding:18px; break-inside:avoid; } .roster-duty { background:white; border:1px solid #ddd; } .hero-date,.hero-meta { margin:10px 0; } .hero-topic { margin:12px 0; } .hero h1 { font-size:32px; } }
 
 /* ── FIX: 圣经表单控件高度统一 ───────────────────────────────────────────── */
 .bible-form { align-items: flex-end; gap: 10px; }

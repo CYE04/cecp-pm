@@ -2,6 +2,8 @@
   'use strict';
 
   let root = document.getElementById('cecp-pm') || document.getElementById('app');
+  let activeNavCleanup = null;
+  let activeNavDock = null;
   const el = (tag, className, content) => {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -28,6 +30,29 @@
     return box;
   };
 
+  function getHostHeaderBottom(dock) {
+    let maxBottom = 0;
+    const candidates = document.querySelectorAll('#header-menu, header[role="banner"], .site-header, .navbar-fixed-top');
+    for (let i = 0; i < candidates.length; i++) {
+      const elH = candidates[i];
+      if (!elH || (root && root.contains(elH)) || (dock && dock.contains(elH))) continue;
+      const cs = window.getComputedStyle ? window.getComputedStyle(elH) : null;
+      if (!cs) continue;
+      if ((cs.position === 'fixed' || cs.position === 'sticky') &&
+          cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity || '1') > 0.05) {
+        const r = elH.getBoundingClientRect();
+        if (r.height >= 24 && r.height <= 120 && r.top <= 4 && r.bottom > 16 && r.width > 120) {
+          maxBottom = Math.max(maxBottom, Math.round(r.bottom));
+        }
+      }
+    }
+    return maxBottom;
+  }
+
+  function reduceMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
   function scrollToSection(id) {
     if (!id) return;
     const target = document.getElementById(id);
@@ -36,12 +61,378 @@
       const targetTop = target.getBoundingClientRect().top;
       window.parent.postMessage({ type: 'cecp-pm-scroll', top: targetTop }, '*');
     } else {
-      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const behavior = reduceMotion() ? 'auto' : 'smooth';
+      const hostBottom = getHostHeaderBottom(activeNavDock);
+      const dockHeight = activeNavDock ? (activeNavDock.offsetHeight || 44) : 0;
+      const clearance = (hostBottom > 0 ? hostBottom + 8 : 10) + (dockHeight ? dockHeight + 14 : 14);
+      const scroller = document.scrollingElement || document.documentElement;
+      const docScrollable = scroller && scroller.scrollHeight > window.innerHeight + 4;
+      if (docScrollable) {
+        const targetY = Math.max(0, window.scrollY + target.getBoundingClientRect().top - clearance);
+        window.scrollTo({ top: targetY, behavior });
+      } else {
+        target.scrollIntoView({ behavior, block: 'start' });
+      }
     }
     if (history.pushState) history.pushState(null, '', '#' + id);
   }
 
+  function attachSlidingIndicator(trackEl, itemSelector, indicatorClass) {
+    const indicator = el('span', indicatorClass);
+    indicator.setAttribute('aria-hidden', 'true');
+    trackEl.insertBefore(indicator, trackEl.firstChild);
+
+    function sync(targetEl, immediate) {
+      const elItem = targetEl || trackEl.querySelector(itemSelector + '.active') || trackEl.querySelector(itemSelector);
+      if (!elItem) {
+        indicator.classList.remove('ready');
+        return;
+      }
+      const w = elItem.offsetWidth;
+      if (!w) return;
+      const x = elItem.offsetLeft;
+      if (immediate) {
+        indicator.style.transition = 'none';
+        indicator.style.width = w.toFixed(1) + 'px';
+        indicator.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+        indicator.classList.add('ready');
+        void indicator.offsetWidth;
+        indicator.style.transition = '';
+      } else {
+        indicator.style.width = w.toFixed(1) + 'px';
+        indicator.style.transform = 'translate3d(' + x.toFixed(1) + 'px,0,0)';
+        indicator.classList.add('ready');
+      }
+    }
+
+    function syncCurrent(immediate) {
+      const active = trackEl.querySelector(itemSelector + '.active') || trackEl.querySelector(itemSelector);
+      sync(active, immediate);
+    }
+
+    const onResize = () => {
+      if (!trackEl.isConnected) {
+        destroy();
+        return;
+      }
+      syncCurrent(true);
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+
+    let ro = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(() => {
+        if (!trackEl.isConnected) {
+          destroy();
+          return;
+        }
+        syncCurrent(!indicator.classList.contains('ready'));
+      });
+      ro.observe(trackEl);
+    }
+
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        if (trackEl.isConnected) syncCurrent(true);
+      }).catch(() => {});
+    }
+
+    if (window.requestAnimationFrame) {
+      requestAnimationFrame(() => {
+        if (trackEl.isConnected) syncCurrent(!indicator.classList.contains('ready'));
+      });
+    }
+
+    function destroy() {
+      window.removeEventListener('resize', onResize);
+      if (ro) {
+        ro.disconnect();
+        ro = null;
+      }
+    }
+
+    return { sync, destroy, element: indicator };
+  }
+
+  const NAV_ITEMS = {
+    flow: { label: '聚会流程' },
+    worship: { label: '诗歌敬拜' },
+    reading: { label: '读经献诗' },
+    sermon: { label: '证道' },
+    roster: { label: '服事安排' },
+    announcements: { label: '通知' },
+    replay: { label: '直播回放' }
+  };
+
+  function buildStickyNav(page) {
+    const sections = Array.from(page.querySelectorAll('section.content-section'))
+      .filter(sec => Boolean(NAV_ITEMS[sec.id]));
+    if (sections.length < 2) return null;
+
+    const slot = el('div', 'pm-nav-slot');
+    const dock = el('div', 'pm-nav-dock');
+    const scrollEl = el('div', 'pm-nav-scroll');
+    const navEl = el('nav', 'pm-nav');
+    navEl.setAttribute('aria-label', '聚会板块导航');
+    scrollEl.appendChild(navEl);
+    dock.appendChild(scrollEl);
+
+    const buttons = [];
+    sections.forEach((sec, idx) => {
+      const key = sec.id;
+      const btn = el('button', 'pm-nav-link' + (idx === 0 ? ' active' : ''), NAV_ITEMS[key].label);
+      btn.type = 'button';
+      btn.dataset.section = key;
+      btn.dataset.target = '#' + key;
+      if (idx === 0) btn.setAttribute('aria-current', 'location');
+      navEl.appendChild(btn);
+      buttons.push(btn);
+    });
+
+    const colorSchemeMql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    function resolveDockTheme() {
+      const rootTheme = root?.dataset?.theme;
+      if (rootTheme === 'dark' || rootTheme === 'light') return rootTheme;
+      const htmlEl = document.documentElement;
+      const htmlResolved = htmlEl?.dataset?.resolvedTheme || htmlEl?.dataset?.theme;
+      if (htmlResolved === 'dark' || htmlResolved === 'light') return htmlResolved;
+      if (htmlEl?.classList?.contains('dark')) return 'dark';
+      if (htmlEl?.classList?.contains('light')) return 'light';
+      return colorSchemeMql?.matches ? 'dark' : 'light';
+    }
+    function syncDockTheme() {
+      dock.dataset.theme = resolveDockTheme();
+    }
+    syncDockTheme();
+
+    let themeMo = null;
+    if (typeof MutationObserver !== 'undefined') {
+      themeMo = new MutationObserver(syncDockTheme);
+      if (root) themeMo.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+      if (document.documentElement) {
+        themeMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-resolved-theme', 'class'] });
+      }
+    }
+    if (colorSchemeMql?.addEventListener) {
+      colorSchemeMql.addEventListener('change', syncDockTheme);
+    }
+
+    function syncActiveAccent(btn) {
+      const key = btn ? btn.dataset.section : 'flow';
+      const val = 'var(--pm-sec-' + key + ', var(--pm-nav-accent))';
+      dock.style.setProperty('--nav-active-accent', val);
+      navEl.style.setProperty('--nav-active-accent', val);
+    }
+    syncActiveAccent(buttons[0]);
+
+    const navIndicator = attachSlidingIndicator(navEl, '.pm-nav-link', 'pm-nav-indicator');
+    slot.appendChild(dock);
+    activeNavDock = dock;
+
+    function updateOverflowMask() {
+      const hasOverflow = scrollEl.scrollWidth > scrollEl.clientWidth + 4;
+      const atEnd = scrollEl.scrollLeft + scrollEl.clientWidth >= scrollEl.scrollWidth - 4;
+      scrollEl.classList.toggle('is-overflowing', hasOverflow && !atEnd);
+    }
+
+    function centerNavBtn(btn) {
+      if (!btn || scrollEl.scrollWidth <= scrollEl.clientWidth + 2) return;
+      const targetLeft = Math.max(0, btn.offsetLeft - (scrollEl.clientWidth - btn.offsetWidth) / 2);
+      scrollEl.scrollTo({ left: targetLeft, behavior: reduceMotion() ? 'auto' : 'smooth' });
+    }
+
+    function activateBtn(btn) {
+      if (!btn || btn.classList.contains('active')) return;
+      buttons.forEach(b => {
+        b.classList.remove('active');
+        b.removeAttribute('aria-current');
+      });
+      btn.classList.add('active');
+      btn.setAttribute('aria-current', 'location');
+      syncActiveAccent(btn);
+      navIndicator.sync(btn);
+      centerNavBtn(btn);
+    }
+
+    let stuck = false;
+    let lastTop = '';
+    let lastLeft = '';
+    let lastWidth = '';
+    let lastWNum = 0;
+    let slotRo = null;
+    let spyRaf = 0;
+    let spyLockUntil = 0;
+    let cleaned = false;
+
+    function cleanupNav() {
+      if (cleaned) return;
+      cleaned = true;
+      if (spyRaf) {
+        cancelAnimationFrame(spyRaf);
+        spyRaf = 0;
+      }
+      window.removeEventListener('scroll', scheduleSync);
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('orientationchange', onViewportChange);
+      document.removeEventListener('scroll', onDocumentScroll, true);
+      if (window.visualViewport) window.visualViewport.removeEventListener('resize', onViewportChange);
+      if (colorSchemeMql?.removeEventListener) colorSchemeMql.removeEventListener('change', syncDockTheme);
+      if (themeMo) { themeMo.disconnect(); themeMo = null; }
+      if (slotRo) { slotRo.disconnect(); slotRo = null; }
+      navIndicator.destroy();
+      if (activeNavDock === dock) activeNavDock = null;
+      if (dock.parentNode === document.body) dock.remove();
+    }
+
+    function syncDockPosition() {
+      if (!slot.isConnected) {
+        cleanupNav();
+        return;
+      }
+      if (document.documentElement.classList.contains('pm-embed')) return;
+      const slotRect = slot.getBoundingClientRect();
+      const rootRect = (root && root.isConnected) ? root.getBoundingClientRect() : null;
+      const hostBottom = getHostHeaderBottom(dock);
+      const stickyTop = hostBottom > 0 ? (hostBottom + 8) : 10;
+      const shouldStick = slotRect.top <= stickyTop && (!rootRect || rootRect.bottom > stickyTop + 64);
+
+      if (shouldStick) {
+        const wasStuck = stuck;
+        if (!stuck) {
+          const h = Math.ceil(dock.getBoundingClientRect().height || dock.offsetHeight || 44);
+          slot.style.minHeight = h + 'px';
+          if (dock.parentNode !== document.body && document.body) {
+            document.body.appendChild(dock);
+          }
+          dock.classList.add('is-stuck');
+          dock.style.right = 'auto';
+          dock.style.bottom = 'auto';
+          stuck = true;
+        }
+        const vw = document.documentElement.clientWidth || window.innerWidth || 0;
+        const pad = vw <= 480 ? 10 : 12;
+        const baseW = slotRect.width > 0 ? slotRect.width : (vw - pad * 2);
+        const w = Math.min(Math.max(baseW, 240), Math.max(240, vw - pad * 2));
+        const left = Math.max(pad, Math.min(slotRect.left, vw - pad - w));
+        const topVal = hostBottom > 0 ? (stickyTop + 'px') : 'max(10px, calc(10px + env(safe-area-inset-top, 0px)))';
+        const leftVal = left.toFixed(1) + 'px';
+        const widthVal = w.toFixed(1) + 'px';
+        if (lastTop !== topVal) { dock.style.top = topVal; lastTop = topVal; }
+        if (lastLeft !== leftVal) { dock.style.left = leftVal; lastLeft = leftVal; }
+        if (lastWidth !== widthVal) { dock.style.width = widthVal; lastWidth = widthVal; }
+        if (!wasStuck || Math.abs(w - lastWNum) > 1) {
+          lastWNum = w;
+          navIndicator.sync(null, true);
+          updateOverflowMask();
+        }
+      } else if (stuck) {
+        dock.classList.remove('is-stuck');
+        dock.style.top = '';
+        dock.style.left = '';
+        dock.style.width = '';
+        dock.style.right = '';
+        dock.style.bottom = '';
+        if (dock.parentNode !== slot) slot.appendChild(dock);
+        slot.style.minHeight = '';
+        stuck = false;
+        lastTop = '';
+        lastLeft = '';
+        lastWidth = '';
+        lastWNum = 0;
+        navIndicator.sync(null, true);
+        updateOverflowMask();
+      }
+    }
+
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        activateBtn(btn);
+        spyLockUntil = Date.now() + 750;
+        scrollToSection(btn.dataset.section);
+      });
+    });
+
+    function updateSpy() {
+      spyRaf = 0;
+      if (!slot.isConnected) {
+        cleanupNav();
+        return;
+      }
+      syncDockPosition();
+      if (Date.now() < spyLockUntil) return;
+      const scroller = document.scrollingElement || document.documentElement;
+      const atBottom = (window.innerHeight + window.scrollY) >= (scroller.scrollHeight - 24);
+      const hostBottom = getHostHeaderBottom(dock);
+      const stickyTop = hostBottom > 0 ? (hostBottom + 8) : 10;
+      const threshold = stickyTop + (dock.offsetHeight || 44) + 48;
+      let current = buttons[0];
+      if (atBottom) {
+        for (let j = buttons.length - 1; j >= 0; j--) {
+          if (document.getElementById(buttons[j].dataset.section)) {
+            current = buttons[j];
+            break;
+          }
+        }
+      } else {
+        for (let i = 0; i < buttons.length; i++) {
+          const target = document.getElementById(buttons[i].dataset.section);
+          if (!target) continue;
+          if (target.getBoundingClientRect().top <= threshold) current = buttons[i];
+        }
+      }
+      activateBtn(current);
+    }
+
+    function scheduleSync() {
+      if (!spyRaf) spyRaf = requestAnimationFrame(updateSpy);
+    }
+
+    function onViewportChange() {
+      updateOverflowMask();
+      scheduleSync();
+    }
+
+    function onDocumentScroll(e) {
+      if (e && (e.target === document || e.target === document.documentElement || e.target === document.body)) {
+        scheduleSync();
+      } else if (e && e.target && e.target.nodeType === 1 && !dock.contains(e.target) && e.target.contains(slot)) {
+        scheduleSync();
+      }
+    }
+
+    scrollEl.addEventListener('scroll', updateOverflowMask, { passive: true });
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', onViewportChange, { passive: true });
+    window.addEventListener('orientationchange', onViewportChange, { passive: true });
+    document.addEventListener('scroll', onDocumentScroll, { passive: true, capture: true });
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', onViewportChange, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') {
+      slotRo = new ResizeObserver(() => {
+        if (!slot.isConnected) { cleanupNav(); return; }
+        updateOverflowMask();
+        scheduleSync();
+      });
+      slotRo.observe(slot);
+      slotRo.observe(scrollEl);
+    }
+    if (window.requestAnimationFrame) {
+      requestAnimationFrame(() => {
+        if (!slot.isConnected) return;
+        updateOverflowMask();
+        syncDockPosition();
+        navIndicator.sync(null, true);
+      });
+    }
+
+    activeNavCleanup = cleanupNav;
+    return slot;
+  }
+
   function render(data) {
+    if (activeNavCleanup) {
+      activeNavCleanup();
+      activeNavCleanup = null;
+    }
     const date = data.date || '';
     const dateLabel = /^\d{4}-\d{2}-\d{2}$/.test(date)
       ? new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(date + 'T12:00:00Z'))
@@ -237,6 +628,8 @@
     if (root?.id === 'app') {
       append(page, el('footer', 'footer', [data.venue, '主日下午聚会'].filter(Boolean).join(' · ')));
     }
+    const navSlot = buildStickyNav(page);
+    if (navSlot) hero.after(navSlot);
     root.appendChild(page);
 
     const initialHash = location.hash.replace(/^#/, '');
