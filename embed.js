@@ -62,7 +62,7 @@
     try {
       if (!window.PMFeatures) await loadScript('features.js?v=20261108-theme-notices-v2');
       if (!window.PMRoster) await loadScript('roster.js?v=20261126-sihui-v1');
-      if (!window.PMSongs) await loadScript('songs.js?v=20261229-choral-fix');
+      if (!window.PMSongs) await loadScript('songs.js?v=20261229-choral-scale');
       if (!window.PMBible) await loadScript('bible.js?v=20261004-v6-align');
       if (!window.PMEngine) await loadScript('app.js?v=20261227-nav-dock');
       if (!window.PMSongCatalog) {
