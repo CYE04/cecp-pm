@@ -52,6 +52,23 @@
       : config.songEngine;
   }
 
+  function normalizeScoreImg(value, mediaBase) {
+    if (Array.isArray(value)) {
+      const list = value
+        .map(item => (typeof item === 'string' ? item : (item && typeof item === 'object' ? (item.url || item.src || item.href || item.path || '') : '')))
+        .map(item => safeUrl(item, mediaBase))
+        .filter(Boolean);
+      return list.length ? list : '';
+    }
+    return safeUrl(value, mediaBase);
+  }
+
+  function scoreImgList(value) {
+    if (Array.isArray(value)) return value.map(item => safeUrl(item)).filter(Boolean);
+    const one = safeUrl(value);
+    return one ? [one] : [];
+  }
+
   function normalizeSong(song, mediaBase) {
     const result = { ...song };
     const labels = { 'pre-chorus':'预副歌', chorus:'副歌', verse:'主歌', bridge:'桥段', intro:'前奏', outro:'尾奏', interlude:'间奏' };
@@ -62,9 +79,10 @@
       return value;
     }
     if (result.sections) result.sections = translate(result.sections);
-    ['mp3', 'cover', 'lrc', 'youtube', 'scoreImg'].forEach(key => {
+    ['mp3', 'cover', 'lrc', 'youtube'].forEach(key => {
       result[key] = safeUrl(result[key], mediaBase);
     });
+    result.scoreImg = normalizeScoreImg(result.scoreImg, mediaBase);
     return result;
   }
 
@@ -75,9 +93,9 @@
     heading.appendChild(el('h3', '', title));
     card.appendChild(heading);
     const audioUrl = safeUrl(song.mp3);
-    const scoreUrl = safeUrl(song.scoreImg);
+    const scoreUrls = scoreImgList(song.scoreImg);
     const url = safeUrl(song.url || song.youtube);
-    if (!song.lyrics && !audioUrl && !scoreUrl && !url) {
+    if (!song.lyrics && !audioUrl && !scoreUrls.length && !url) {
       const status = el('span', 'song-copy-status');
       status.setAttribute('role', 'status');
       const copy = window.PMFeatures.button('复制歌名', async () => {
@@ -93,32 +111,48 @@
       const audio = el('audio'); audio.controls = true; audio.preload = 'none'; audio.src = audioUrl;
       audio.setAttribute('aria-label', title + '音频'); card.appendChild(audio);
     }
-    if (scoreUrl) {
+    if (scoreUrls.length) {
       const scoreWrap = el('div', 'sw-score plain-score-wrap');
       const scoreTop = el('div', 'sw-score-top');
-      scoreTop.appendChild(el('div', 'sw-score-lbl', '简谱原稿'));
+      scoreTop.appendChild(el('div', 'sw-score-lbl', scoreUrls.length > 1 ? `简谱原稿 · ${scoreUrls.length} 页` : '简谱原稿'));
       if (song.origKey) {
         scoreTop.appendChild(el('span', 'sw-score-key sw-score-key-badge', '1 = ' + song.origKey));
       }
-      const image = el('img', 'plain-score');
-      image.src = scoreUrl;
-      image.alt = title + '歌谱，点击放大';
-      image.loading = 'lazy';
-      image.style.cursor = 'zoom-in';
-      const openZoom = async () => {
+      scoreWrap.appendChild(scoreTop);
+      const openZoomAt = async (idx) => {
         try {
           if (!window.CecpZoom?.openImage && config) {
             await loadEngine(engineSource(config));
           }
           if (window.CecpZoom?.openImage) {
-            window.CecpZoom.openImage([scoreUrl], 0);
+            window.CecpZoom.openImage(scoreUrls, idx);
             return;
           }
         } catch (_) {}
-        window.open(scoreUrl, '_blank', 'noopener,noreferrer');
+        window.open(scoreUrls[idx], '_blank', 'noopener,noreferrer');
       };
-      image.addEventListener('click', openZoom);
-      scoreWrap.append(scoreTop, image);
+      if (scoreUrls.length === 1) {
+        const image = el('img', 'plain-score');
+        image.src = scoreUrls[0];
+        image.alt = title + '歌谱，点击放大';
+        image.loading = 'lazy';
+        image.style.cursor = 'zoom-in';
+        image.addEventListener('click', () => openZoomAt(0));
+        scoreWrap.appendChild(image);
+      } else {
+        scoreUrls.forEach((scoreUrl, idx) => {
+          const fig = el('figure', 'plain-score-page');
+          const cap = el('figcaption', 'plain-score-cap', `第 ${idx + 1} / ${scoreUrls.length} 页`);
+          const image = el('img', 'plain-score');
+          image.src = scoreUrl;
+          image.alt = `${title}歌谱 第 ${idx + 1} / ${scoreUrls.length} 页，点击放大`;
+          image.loading = 'lazy';
+          image.style.cursor = 'zoom-in';
+          image.addEventListener('click', () => openZoomAt(idx));
+          fig.append(cap, image);
+          scoreWrap.appendChild(fig);
+        });
+      }
       card.appendChild(scoreWrap);
     }
     if (url) {
@@ -212,7 +246,7 @@
     container.replaceChildren();
     const songs = results.filter(result => result.status === 'fulfilled').map(result => result.value);
     const scores = songs.filter(song => Array.isArray(song.sections) && song.sections.length);
-    const hasPlainScores = songs.some(song => (!song.sections || !song.sections.length) && song.scoreImg);
+    const hasPlainScores = songs.some(song => (!song.sections || !song.sections.length) && scoreImgList(song.scoreImg).length > 0);
     if (hasPlainScores && !window.CecpZoom?.openImage && config) {
       loadEngine(engineSource(config)).catch(() => {});
     }
@@ -294,5 +328,5 @@
       });
     }
   }
-  window.PMSongs = { mount, matchCatalog, songLookup, engineSource, enhanceSongCopy, enhancePlayer };
+  window.PMSongs = { mount, matchCatalog, songLookup, engineSource, enhanceSongCopy, enhancePlayer, normalizeSong, normalizeScoreImg };
 })();
