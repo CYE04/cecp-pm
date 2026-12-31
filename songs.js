@@ -119,13 +119,14 @@
         scoreTop.appendChild(el('span', 'sw-score-key sw-score-key-badge', '1 = ' + song.origKey));
       }
       scoreWrap.appendChild(scoreTop);
+      const scoreImgEls = [];
       const openZoomAt = async (idx) => {
         try {
           if (!window.CecpZoom?.openImage && config) {
             await loadEngine(engineSource(config));
           }
           if (window.CecpZoom?.openImage) {
-            window.CecpZoom.openImage(scoreUrls, idx);
+            window.CecpZoom.openImage(scoreUrls, idx, scoreImgEls);
             return;
           }
         } catch (_) {}
@@ -138,6 +139,7 @@
         image.loading = 'lazy';
         image.style.cursor = 'zoom-in';
         image.addEventListener('click', () => openZoomAt(0));
+        scoreImgEls.push(image);
         scoreWrap.appendChild(image);
       } else {
         scoreUrls.forEach((scoreUrl, idx) => {
@@ -149,6 +151,7 @@
           image.loading = 'lazy';
           image.style.cursor = 'zoom-in';
           image.addEventListener('click', () => openZoomAt(idx));
+          scoreImgEls.push(image);
           fig.append(cap, image);
           scoreWrap.appendChild(fig);
         });
