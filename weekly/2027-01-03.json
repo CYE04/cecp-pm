@@ -1,0 +1,48 @@
+{
+  "date": "2027-01-03",
+  "title": "主日下午聚会",
+  "time": "12:00–17:30",
+  "venue": "帕多瓦教会",
+  "timeZone": "Europe/Rome",
+  "schedule": [
+    { "start": "12:00", "end": "13:00", "title": "用餐" },
+    { "start": "13:00", "end": "13:40", "title": "祷告会", "section": "prayer", "roles": ["prayerLeader"] },
+    { "start": "13:40", "end": "14:30", "title": "诗歌敬拜、祷告、献诗", "section": "worship", "roles": ["worship", "praisePrayer", "memorialPrayer"] },
+    { "start": "14:30", "end": "15:30", "title": "证道一", "section": "sermon-1", "roles": ["note"] },
+    { "start": "15:30", "end": "15:40", "title": "回应诗歌（献诗）" },
+    { "start": "15:40", "end": "16:40", "title": "证道二", "section": "sermon-2", "roles": ["note"] },
+    { "start": "16:40", "end": "16:50", "title": "受洗" },
+    { "start": "16:50", "end": "17:30", "title": "圣餐" }
+  ],
+  "reading": {
+    "ref": "sp 52",
+    "reader": "杨亦佳"
+  },
+  "songs": [
+    { "title": "0062zhucifuruchunyu" },
+    { "title": "0001shengzaisanyi" },
+    { "title": "shijiadeai" }
+  ],
+  "offeringSongs": ["0001shengzaisanyi" ],
+  "sermons": [
+    {
+      "ref": "太 5:7-8",
+      "title": "第三讲：在生命见证中蒙福",
+      "speaker": "陈丰盛牧师",
+      "outline": []
+    },
+    {
+      "ref": "太 5:9-12",
+      "title": "第四讲：在使命人生中蒙福",
+      "speaker": "陈丰盛牧师",
+      "outline": []
+    }
+  ],
+  "announcements": [
+    {
+      "title": "青年冬季培灵会",
+      "detail": "北部教会安排于1月4日-6日在Abano有三天的青年冬季培灵会，请弟兄姐妹们为这三天的聚会代祷，让参与的青年人们能得着生命，生命长进。也为讲员卫丰牧师和一切摆上服事的，接送的、后勤的、带领的、调音的弟兄姐妹和同工们祷告，愿神纪念他们的摆上，也让众人在服事中都能做得合乎中道，蒙神祝福。"
+    }
+  ],
+  "replayUrl": ""
+}
