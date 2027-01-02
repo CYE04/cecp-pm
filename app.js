@@ -154,6 +154,22 @@
     return { sync, destroy, element: indicator };
   }
 
+  const isSermonSection = key => /^sermon(?:-\d+|\d+)?$/.test(key || '');
+
+  function sermonDataFor(data, item, ordinal) {
+    if (item && item.sermon && typeof item.sermon === 'object') return item.sermon;
+    const match = String(item?.section || '').match(/^sermon(?:-?(\d+))$/);
+    const index = match ? Math.max(0, Number(match[1]) - 1) : ordinal;
+    if (Array.isArray(data.sermons)) {
+      if (data.sermons[index] && typeof data.sermons[index] === 'object') return data.sermons[index];
+      if (data.sermons[ordinal] && typeof data.sermons[ordinal] === 'object') return data.sermons[ordinal];
+    }
+    if (index === 0 && data.sermon && typeof data.sermon === 'object') return data.sermon;
+    const keyed = data['sermon' + (index + 1)] || data['sermon-' + (index + 1)];
+    if (keyed && typeof keyed === 'object') return keyed;
+    return {};
+  }
+
   const NAV_ITEMS = {
     flow: { label: '聚会流程' },
     worship: { label: '诗歌敬拜' },
@@ -164,9 +180,21 @@
     replay: { label: '直播回放' }
   };
 
+  function navMeta(sec) {
+    if (NAV_ITEMS[sec.id]) return { label: NAV_ITEMS[sec.id].label, themeKey: sec.id };
+    if (isSermonSection(sec.id)) {
+      return {
+        label: sec.querySelector('h2')?.textContent?.trim() || '证道',
+        themeKey: 'sermon'
+      };
+    }
+    return null;
+  }
+
   function buildStickyNav(page) {
     const sections = Array.from(page.querySelectorAll('section.content-section'))
-      .filter(sec => Boolean(NAV_ITEMS[sec.id]));
+      .map(sec => ({ sec, meta: navMeta(sec) }))
+      .filter(entry => Boolean(entry.meta));
     if (sections.length < 2) return null;
 
     const slot = el('div', 'pm-nav-slot');
@@ -178,11 +206,12 @@
     dock.appendChild(scrollEl);
 
     const buttons = [];
-    sections.forEach((sec, idx) => {
+    sections.forEach(({ sec, meta }, idx) => {
       const key = sec.id;
-      const btn = el('button', 'pm-nav-link' + (idx === 0 ? ' active' : ''), NAV_ITEMS[key].label);
+      const btn = el('button', 'pm-nav-link' + (idx === 0 ? ' active' : ''), meta.label);
       btn.type = 'button';
       btn.dataset.section = key;
+      btn.dataset.sectionType = meta.themeKey;
       btn.dataset.target = '#' + key;
       if (idx === 0) btn.setAttribute('aria-current', 'location');
       navEl.appendChild(btn);
@@ -218,7 +247,7 @@
     }
 
     function syncActiveAccent(btn) {
-      const key = btn ? btn.dataset.section : 'flow';
+      const key = btn ? (btn.dataset.sectionType || btn.dataset.section) : 'flow';
       const val = 'var(--pm-sec-' + key + ', var(--pm-nav-accent))';
       dock.style.setProperty('--nav-active-accent', val);
       navEl.style.setProperty('--nav-active-accent', val);
@@ -449,7 +478,12 @@
       el('p', 'hero-date', dateLabel),
       el('p', 'hero-meta', data.time || '')
     );
-    if (data.sermon?.title) hero.appendChild(el('p', 'hero-topic', data.sermon.title));
+    const heroSermons = Array.isArray(data.sermons) ? data.sermons : [data.sermon, data.sermon2];
+    const heroTopic = heroSermons
+      .map(s => (s && typeof s === 'object' ? String(s.title || '').trim() : ''))
+      .filter(Boolean)
+      .join(' · ');
+    if (heroTopic) hero.appendChild(el('p', 'hero-topic', heroTopic));
     page.appendChild(hero);
 
     if (Array.isArray(data.schedule) && data.schedule.length) {
@@ -461,7 +495,10 @@
       list.style.listStyle = 'none';
       data.schedule.forEach(item => {
         const row = el('li', 'schedule-row');
-        if (/^[a-z][a-z0-9-]*$/.test(item.section || '')) row.dataset.section = item.section;
+        if (/^[a-z][a-z0-9-]*$/.test(item.section || '')) {
+          row.dataset.section = item.section;
+          if (isSermonSection(item.section)) row.dataset.sectionType = 'sermon';
+        }
         const time = [item.start, item.end].filter(Boolean).join('–');
         const title = el('span', 'schedule-title', item.title || '');
         const jump = /^[a-z][a-z0-9-]*$/.test(item.section || '') ? el('a', 'schedule-jump') : null;
@@ -527,11 +564,15 @@
       }
     };
 
+    const sermonSectionCount = (data.schedule || []).filter(item => isSermonSection(item?.section)).length;
+    let sermonOrdinal = 0;
+
     (data.schedule || []).forEach(item => {
       const key = item.section;
       if (!/^[a-z][a-z0-9-]*$/.test(key || '')) return;
       const box = section(key, item.title || '聚会环节');
       box.classList.add('stage-section');
+      if (isSermonSection(key)) box.dataset.sectionType = 'sermon';
       box.insertBefore(el('p', 'stage-time', [item.start, item.end].filter(Boolean).join('–')), box.querySelector('h2'));
       if (Array.isArray(item.roles) && item.roles.length) {
         const people = el('p', 'stage-people'); people.dataset.roles = item.roles.join(','); people.hidden = true;
@@ -553,8 +594,8 @@
       if (key === 'reading') {
         appendReadingAndOffering(box, false);
       }
-      if (key === 'sermon') {
-        const raw = data.sermon || {};
+      if (isSermonSection(key)) {
+        const raw = sermonDataFor(data, item, sermonOrdinal++);
         // 支持 ref 缩写：sermon: { ref: "gldqs 3 1 23", title: "...", ... }
         const parsed = raw.ref ? window.PMBible.parseRef(raw.ref) : null;
         const sermon = parsed ? { ...parsed, ...raw, reference: raw.reference || parsed.reference } : { ...raw };
@@ -576,7 +617,10 @@
           box.appendChild(card);
           window.PMBible.mount(box, sermon, root.dataset.bibleApi);
         } else {
-          box.appendChild(emptyState('本周证道信息尚未公布，同工正在准备中。'));
+          const emptyMsg = sermonSectionCount > 1 && item.title
+            ? `${item.title}信息尚未公布，同工正在准备中。`
+            : '本周证道信息尚未公布，同工正在准备中。';
+          box.appendChild(emptyState(emptyMsg));
         }
       }
       page.appendChild(box);
@@ -1079,7 +1123,9 @@
 
   window.PMEngine = {
     render: (targetRoot, options) => start(targetRoot, options),
-    start
+    start,
+    isSermonSection,
+    sermonDataFor
   };
 
   // 独立页面（含 #app）自动启动；嵌入模式由 embed.js 或外部调用 PMEngine.render

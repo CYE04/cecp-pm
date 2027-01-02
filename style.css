@@ -448,7 +448,8 @@ html.dark .pm-nav-dock.is-stuck {
 .pm-nav-link[data-section="flow"] { --nav-accent: var(--pm-sec-flow); }
 .pm-nav-link[data-section="worship"] { --nav-accent: var(--pm-sec-worship); }
 .pm-nav-link[data-section="reading"] { --nav-accent: var(--pm-sec-reading); }
-.pm-nav-link[data-section="sermon"] { --nav-accent: var(--pm-sec-sermon); }
+.pm-nav-link[data-section="sermon"],
+.pm-nav-link[data-section-type="sermon"] { --nav-accent: var(--pm-sec-sermon); }
 .pm-nav-link[data-section="roster"] { --nav-accent: var(--pm-sec-roster); }
 .pm-nav-link[data-section="announcements"] { --nav-accent: var(--pm-sec-announcements); }
 .pm-nav-link[data-section="replay"] { --nav-accent: var(--pm-sec-replay); }
@@ -526,7 +527,8 @@ html.dark .pm-nav-dock .pm-nav-link.active { color: #ffffff; }
 #prayer { --section-accent: #4f79b8; --section-soft: rgba(79, 121, 184, 0.12); }
 #worship { --section-accent: #b78335; --section-soft: rgba(183, 131, 53, 0.12); }
 #reading { --section-accent: #4d8a72; --section-soft: rgba(77, 138, 114, 0.12); }
-#sermon { --section-accent: #8166a5; --section-soft: rgba(129, 102, 165, 0.12); }
+#sermon,
+.stage-section[data-section-type="sermon"] { --section-accent: #8166a5; --section-soft: rgba(129, 102, 165, 0.12); }
 #dismissal { --section-accent: #a36363; --section-soft: rgba(163, 99, 99, 0.12); }
 #roster { --section-accent: #367e89; --section-soft: rgba(54, 126, 137, 0.12); }
 #announcements { --section-accent: #a36f45; --section-soft: rgba(163, 111, 69, 0.12); }
@@ -685,7 +687,8 @@ li.schedule-row,
   --row-hover: rgba(77, 138, 114, 0.22);
   --row-border: rgba(77, 138, 114, 0.30);
 }
-.schedule-row[data-section="sermon"] {
+.schedule-row[data-section="sermon"],
+.schedule-row[data-section-type="sermon"] {
   --row-accent: #8e6bc2;
   --row-soft: rgba(142, 107, 194, 0.14);
   --row-hover: rgba(142, 107, 194, 0.22);
